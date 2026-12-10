@@ -50,6 +50,17 @@ def msg_hash(message: bytes) -> int:
     return int.from_bytes(hashlib.sha256(message).digest(), "big") % N
 
 
+def sign(d: int, message: bytes, k: int):
+    """Textbook ECDSA signature with an explicit nonce k.
+
+    d is the private key. We pass k in on purpose so the demo can choose
+    a good nonce or a bad (repeated) one.
+    """
+    z = msg_hash(message)  # the message as a number
+    r = point_mul(k, G)[0] % N  # r = x coordinate of the point k x G
+    s = pow(k, -1, N) * (z + r * d) % N  # s = (z + r d) / k  (mod N)
+    return r, s  # the signature is the pair (r, s)
+
 
 if __name__ == "__main__":  # run main() only when executed directly
     main()
