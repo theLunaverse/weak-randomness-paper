@@ -92,5 +92,26 @@ def recover_private_key(msg1: bytes, sig1, msg2: bytes, sig2) -> int:
     return (s1 * k - z1) * pow(r1, -1, N) % N  # step 2: recover the key
 
 
+class SnapshotSigner:
+    """A signer whose random state is 'restored from a snapshot' each time.
+
+    Models the VM-reset failure described by Ristenpart and Yilek (2010):
+    the generator comes back in the same state, so the next nonce repeats.
+    """
+
+    def __init__(self, d: int, snapshot_state: bytes):
+        self.d = d  # the private key this signer holds
+        self.snapshot_state = snapshot_state  # the saved generator state
+
+    def _nonce_from_state(self) -> int:
+        # Same state in, same nonce out. A real generator would move its state
+        # forward after every use; a snapshot restore undoes that.
+        digest = hashlib.sha256(self.snapshot_state).digest()
+        return int.from_bytes(digest, "big") % (N - 1) + 1  # keep in 1..N-1
+
+    def sign_after_reset(self, message: bytes):
+        # State restored before each signature, so the same nonce comes out.
+        return sign(self.d, message, self._nonce_from_state())
+
 if __name__ == "__main__":  # run main() only when executed directly
     main()
