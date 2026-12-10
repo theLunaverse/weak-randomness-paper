@@ -13,6 +13,25 @@ G = (
 )
 
 
+def point_add(a, b):
+    """Add two curve points (None stands for the point at infinity)."""
+    if a is None:  # adding "zero" to b gives b
+        return b
+    if b is None:  # adding a to "zero" gives a
+        return a
+    (x1, y1), (x2, y2) = a, b
+    if x1 == x2 and (y1 + y2) % P == 0:  # a + (-a) = point at infinity
+        return None
+    if a == b:
+        # Doubling a point: slope of the tangent line. pow(x, -1, P) is the
+        # modular inverse, which is how "division" works in a finite field.
+        lam = (3 * x1 * x1) * pow(2 * y1, -1, P) % P
+    else:
+        # Adding two different points: slope of the line through them.
+        lam = (y2 - y1) * pow(x2 - x1, -1, P) % P
+    x3 = (lam * lam - x1 - x2) % P  # x coordinate of the result
+    return (x3, (lam * (x1 - x3) - y1) % P)  # y coordinate of the result
+
 
 
 if __name__ == "__main__":  # run main() only when executed directly
