@@ -33,6 +33,18 @@ def point_add(a, b):
     return (x3, (lam * (x1 - x3) - y1) % P)  # y coordinate of the result
 
 
+def point_mul(k, point):
+    """Scalar multiplication k x point, using double-and-add."""
+    result = None  # running total, starts at "zero"
+    addend = point  # holds point, 2 x point, 4 x point, ... as we go
+    while k:
+        if k & 1:  # if the lowest bit of k is 1, include this multiple
+            result = point_add(result, addend)
+        addend = point_add(addend, addend)  # double for the next bit
+        k >>= 1  # move to the next bit of k
+    return result
+
+
 
 if __name__ == "__main__":  # run main() only when executed directly
     main()
