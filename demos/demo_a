@@ -13,3 +13,7 @@ G = (
 )
 
 
+
+
+if __name__ == "__main__":  # run main() only when executed directly
+    main()
