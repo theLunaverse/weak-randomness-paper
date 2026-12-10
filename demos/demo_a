@@ -45,6 +45,11 @@ def point_mul(k, point):
     return result
 
 
+def msg_hash(message: bytes) -> int:
+    """Turn a message into a number z by hashing it with SHA-256."""
+    return int.from_bytes(hashlib.sha256(message).digest(), "big") % N
+
+
 
 if __name__ == "__main__":  # run main() only when executed directly
     main()
