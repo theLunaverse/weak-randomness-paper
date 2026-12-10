@@ -62,5 +62,17 @@ def sign(d: int, message: bytes, k: int):
     return r, s  # the signature is the pair (r, s)
 
 
+def verify(pub, message: bytes, sig) -> bool:
+    """Check a signature against the public key (needs no secrets)."""
+    r, s = sig
+    if not (1 <= r < N and 1 <= s < N):  # reject out-of-range values
+        return False
+    z = msg_hash(message)
+    w = pow(s, -1, N)  # 1 / s  (mod N)
+    # Rebuild the point k x G using only public values; if the signature is
+    # genuine its x coordinate equals r.
+    pt = point_add(point_mul(z * w % N, G), point_mul(r * w % N, pub))
+    return pt is not None and pt[0] % N == r
+
 if __name__ == "__main__":  # run main() only when executed directly
     main()
