@@ -74,5 +74,23 @@ def verify(pub, message: bytes, sig) -> bool:
     pt = point_add(point_mul(z * w % N, G), point_mul(r * w % N, pub))
     return pt is not None and pt[0] % N == r
 
+
+def recover_private_key(msg1: bytes, sig1, msg2: bytes, sig2) -> int:
+    """Recover d from two signatures that share the same nonce.
+
+    Algebra (everything modulo N):
+      s1 - s2 = (z1 - z2) / k        so   k = (z1 - z2) / (s1 - s2)
+      s1      = (z1 + r d) / k       so   d = (s1 k - z1) / r
+    """
+    (r1, s1), (r2, s2) = sig1, sig2
+    if r1 != r2:
+        # Same nonce => same point k x G => same r. Different r means the
+        # nonces differed, and this attack does not work.
+        raise ValueError("different r values: the nonce was not reused")
+    z1, z2 = msg_hash(msg1), msg_hash(msg2)
+    k = (z1 - z2) * pow(s1 - s2, -1, N) % N  # step 1: recover the nonce
+    return (s1 * k - z1) * pow(r1, -1, N) % N  # step 2: recover the key
+
+
 if __name__ == "__main__":  # run main() only when executed directly
     main()
