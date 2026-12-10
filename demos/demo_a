@@ -1,1 +1,3 @@
+import hashlib  # SHA-256, used to turn a message into a number
+import secrets  # cryptographically secure random numbers
 
