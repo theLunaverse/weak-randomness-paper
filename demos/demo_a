@@ -113,5 +113,35 @@ class SnapshotSigner:
         # State restored before each signature, so the same nonce comes out.
         return sign(self.d, message, self._nonce_from_state())
 
+
+def main():
+    # 1. Our own throwaway key. Nothing here belongs to anyone else.
+    d = secrets.randbelow(N - 1) + 1  # private key: random number in 1..N-1
+    pub = point_mul(d, G)  # public key: d x G
+
+    # 2. A signer that repeats its nonce after a state reset.
+    signer = SnapshotSigner(d, snapshot_state=b"vm-snapshot-0001")
+    m1, m2 = b"pay alice 1 coin", b"pay mallory 99 coins"
+    sig1, sig2 = signer.sign_after_reset(m1), signer.sign_after_reset(m2)
+
+    # Both signatures are perfectly valid, so nothing looks wrong from outside.
+    print("Signature 1 valid:", verify(pub, m1, sig1))
+    print("Signature 2 valid:", verify(pub, m2, sig2))
+    # The giveaway: identical r values mean the nonce was reused.
+    print("Same r in both signatures:", sig1[0] == sig2[0])
+
+    # 3. An attacker with only the public signatures recovers the key.
+    recovered = recover_private_key(m1, sig1, m2, sig2)
+    print("Recovered key matches:", recovered == d)
+
+    # 4. Control: fresh random nonces give different r, so recovery fails.
+    good1 = sign(d, m1, secrets.randbelow(N - 1) + 1)
+    good2 = sign(d, m2, secrets.randbelow(N - 1) + 1)
+    try:
+        recover_private_key(m1, good1, m2, good2)
+    except ValueError as err:
+        print("Control (fresh nonces):", err)
+
+
 if __name__ == "__main__":  # run main() only when executed directly
     main()
