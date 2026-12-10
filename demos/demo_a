@@ -1,3 +1,5 @@
+# demo a: recovers an ECDSA private key from two signatures that share a nonce.
+
 import hashlib  # SHA-256, used to turn a message into a number
 import secrets  # cryptographically secure random numbers
 
