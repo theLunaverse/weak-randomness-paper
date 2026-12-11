@@ -62,6 +62,57 @@ class DemoATests(unittest.TestCase):
         self.assertEqual(r1, r2)
 
 
+class DemoBTests(unittest.TestCase):
+    """Tests for the small-seed-space demo."""
+
+    def test_is_prime_known_values(self):
+        # Why: the key generator relies on is_prime. Check it against numbers
+        # whose status is known: real primes (including a large 64-bit one)...
+        for p in (2, 3, 97, 2 ** 61 - 1, 18446744073709551557):
+            self.assertTrue(b.is_prime(p), p)
+        # ...and composites, including 561 (a Carmichael number that fools
+        # simple tests) and 2^61 + 1.
+        for c in (1, 4, 91, 561, 2 ** 61 + 1):
+            self.assertFalse(b.is_prime(c), c)
+
+    def test_keygen_is_deterministic_per_seed(self):
+        # The weakness in one line: same seed gives the same key, so an
+        # attacker who tries the right seed rebuilds the victim's key exactly.
+        self.assertEqual(b.weak_keygen(42), b.weak_keygen(42))
+        # Different seeds should give different keys.
+        self.assertNotEqual(b.weak_keygen(42)[0], b.weak_keygen(43)[0])
+
+    def test_modulus_is_product_of_primes(self):
+        # Why: confirms the generated key is a valid RSA-style key: n = p x q
+        # with p and q both prime and different.
+        n, (p, q) = b.weak_keygen(7)
+        self.assertEqual(n, p * q)
+        self.assertTrue(b.is_prime(p) and b.is_prime(q) and p != q)
+
+    def test_attack_recovers_seed(self):
+        # The core claim of Demo B: the attacker sees only n and finds the seed
+        # and a secret prime. Edge seeds (0 and 4095, the first and last of a
+        # 12-bit space) check the search does not miss the ends of the range.
+        for seed in (0, 1, 777, 4095):
+            n, (p, q) = b.weak_keygen(seed)
+            found, factor = b.recover_seed(n, 12)
+            self.assertEqual(found, seed)
+            self.assertIn(factor, (p, q))
+
+    def test_attack_fails_outside_seed_space(self):
+        # The limit of the attack: seed 5000 needs 13 bits, so searching only
+        # 12 bits must find nothing. The attack works only when the seed space
+        # is small enough to search.
+        n, _ = b.weak_keygen(5000)
+        self.assertEqual(b.recover_seed(n, 12), (None, None))
+
+    def test_strong_seed_not_in_small_space(self):
+        # Control: a seed with 128 random bits is far outside a 10-bit search,
+        # so the attack fails. This is what good randomness looks like: the
+        # same attack code, but too many possibilities to try.
+        n, _ = b.weak_keygen(random.SystemRandom().getrandbits(128))
+        self.assertEqual(b.recover_seed(n, 10), (None, None))
+
 
 if __name__ == "__main__":  # lets you also run this file directly
     unittest.main()
