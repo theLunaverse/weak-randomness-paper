@@ -1,2 +1,9 @@
 # TESTING
 
+import random  # used to draw one strong seed for a negative test
+import unittest  # Python's built-in test framework
+
+import demo_a as a  # the nonce-reuse demo
+import demo_b as b  # the seed brute-force demo
+
+
