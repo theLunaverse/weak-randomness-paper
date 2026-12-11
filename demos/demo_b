@@ -97,3 +97,5 @@ def main():
     print("faster, so read the scaling, not the absolute numbers.")
 
 
+if __name__ == "__main__":  # run main() only when executed directly
+    main()
