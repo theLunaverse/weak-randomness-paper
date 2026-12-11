@@ -45,3 +45,13 @@ def gen_prime(rng: random.Random, bits: int = PRIME_BITS) -> int:
             return candidate
 
 
+def weak_keygen(seed: int):
+    """The flawed key generator: all 'randomness' comes from one small seed."""
+    rng = random.Random(seed)  # the same seed always gives the same stream
+    p = gen_prime(rng)  # first secret prime
+    q = gen_prime(rng)  # second secret prime
+    while q == p:  # primes must differ
+        q = gen_prime(rng)
+    return p * q, (p, q)  # (public modulus n, secret factors)
+
+
