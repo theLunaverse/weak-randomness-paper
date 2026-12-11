@@ -15,7 +15,7 @@ weak-randomness research paper. Standard library only, Python 3.10+.
 | --- | --- | --- |
 | `demo_a.py` | ECDSA private key recovered from two signatures that share a nonce | D1 code D (state or nonce reused) |
 | `demo_b.py` | Fake RSA key recovered by trying every seed of a small seed space | D1 code C (weak generator or tiny seed space) |
-| `test_demos.py` | 12 unit tests for both demos |
+| `test_demos.py` | 12 unit tests for both demos | n/a |
 
 ~ * ~ * ~ * ~ * ~ * ~ * ~ * ~ * ~ * ~ * ~ * ~ * ~ * ~
 
