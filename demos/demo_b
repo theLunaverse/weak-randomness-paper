@@ -1,2 +1,6 @@
 # demo b: tests wnen randomness has too few possible starting points
 
+import random  
+import sys
+import time
+
