@@ -72,3 +72,28 @@ def seconds_per_attempt(samples: int = 3000) -> float:
     return (time.perf_counter() - start) / samples
 
 
+def main():
+    sys.set_int_max_str_digits(0)  # allow printing large integers if needed
+    per_attempt = seconds_per_attempt()
+    print(f"Cost of one seed guess: {per_attempt * 1e6:.1f} microseconds\n")
+    print("seed bits | seeds | measured time | full-space estimate")
+    for bits in (12, 14, 16, 18):
+        secret_seed = 2 ** bits - 1  # worst case: the attacker tries every seed
+        n, (p, q) = weak_keygen(secret_seed)  # the victim's key
+        start = time.perf_counter()
+        found, factor = recover_seed(n, bits)  # the attack, timed
+        elapsed = time.perf_counter() - start
+        assert found == secret_seed and n % factor == 0  # sanity check
+        est = per_attempt * 2 ** bits  # predicted time = guesses x cost each
+        print(f"{bits:>9} | {2 ** bits:>7} | {elapsed:>11.3f} s | {est:>10.2f} s")
+    print()
+    # Larger spaces are too slow to run here, so we only extrapolate.
+    print("Extrapolation only (not measured): full-space time, one Python core")
+    for bits in (24, 32, 39, 47):
+        est = per_attempt * 2 ** bits
+        print(f"  2^{bits}: {est:,.0f} s = {est / 86400:,.2f} days")
+    print("Each extra seed bit doubles the work. Absolute times here are for slow")
+    print("interpreted code on one core; optimised code on many cores is far")
+    print("faster, so read the scaling, not the absolute numbers.")
+
+
