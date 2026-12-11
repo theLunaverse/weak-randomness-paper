@@ -7,3 +7,58 @@ import demo_a as a  # the nonce-reuse demo
 import demo_b as b  # the seed brute-force demo
 
 
+class DemoATests(unittest.TestCase):
+    """Tests for the ECDSA nonce-reuse demo."""
+
+    def setUp(self):
+        # Runs before every test: a fixed toy private key and its public key.
+        # A fixed key makes the tests repeatable (same result every run).
+        self.d = 0xC0FFEE1234567890ABCDEF
+        self.pub = a.point_mul(self.d, a.G)
+
+    def test_generator_is_on_curve(self):
+        # Why: if the starting point G is not on the curve y^2 = x^3 + 7,
+        # every later calculation is meaningless. This guards against a typo
+        # in the constants.
+        x, y = a.G
+        self.assertEqual((y * y - x ** 3 - 7) % a.P, 0)
+
+    def test_order_times_generator_is_infinity(self):
+        # Why: N is supposed to be the size of the group, so N x G must land
+        # back at "zero" (None). If it does not, N or G is wrong.
+        self.assertIsNone(a.point_mul(a.N, a.G))
+
+    def test_sign_verify_roundtrip_and_tamper(self):
+        # Why: proves signing works (a real signature verifies) AND that a
+        # signature does not verify for a different message. Without this, the
+        # later attack tests could be built on a broken signer.
+        sig = a.sign(self.d, b"hello", 123456789)
+        self.assertTrue(a.verify(self.pub, b"hello", sig))
+        self.assertFalse(a.verify(self.pub, b"hellp", sig))  # one letter off
+
+    def test_reused_nonce_leaks_key(self):
+        # The core claim of Demo A: two signatures with the SAME nonce let an
+        # attacker who sees only the signatures recover the private key.
+        k = 987654321987654321
+        s1 = a.sign(self.d, b"one", k)
+        s2 = a.sign(self.d, b"two", k)  # same k: this is the mistake
+        self.assertEqual(a.recover_private_key(b"one", s1, b"two", s2), self.d)
+
+    def test_distinct_nonces_do_not_leak(self):
+        # The control: with different nonces the attack must refuse to run.
+        # This shows the repeat is what causes the leak, not the maths.
+        s1 = a.sign(self.d, b"one", 111)
+        s2 = a.sign(self.d, b"two", 222)
+        with self.assertRaises(ValueError):
+            a.recover_private_key(b"one", s1, b"two", s2)
+
+    def test_snapshot_signer_repeats_nonce(self):
+        # Why: the "VM snapshot" signer is meant to model a generator whose
+        # state is restored. Its two signatures must share the same r value
+        # (r reveals the nonce), or it does not model the failure.
+        signer = a.SnapshotSigner(self.d, b"state")
+        r1 = signer.sign_after_reset(b"x")[0]
+        r2 = signer.sign_after_reset(b"y")[0]
+        self.assertEqual(r1, r2)
+
+
