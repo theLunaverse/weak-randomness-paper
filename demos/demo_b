@@ -9,3 +9,29 @@ PRIME_BITS = 64  # size: two 64-bit primes give a 128-bit modulus
 # number below about 3.3e24, which covers our 64-bit primes.
 _MR_BASES = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37)
 
+
+def is_prime(n: int) -> bool:
+    """Miller-Rabin primality test (deterministic for our size range)."""
+    if n < 2:
+        return False
+    for p in _MR_BASES:  # quick check: divisible by a small prime?
+        if n % p == 0:
+            return n == p
+    # Write n - 1 as d x 2^r with d odd.
+    d, r = n - 1, 0
+    while d % 2 == 0:
+        d //= 2
+        r += 1
+    for a in _MR_BASES:
+        x = pow(a, d, n)  # a^d mod n
+        if x in (1, n - 1):  # this base gives no evidence of compositeness
+            continue
+        for _ in range(r - 1):
+            x = x * x % n  # square repeatedly, looking for n - 1
+            if x == n - 1:
+                break
+        else:
+            return False  # never reached n - 1, so n is definitely composite
+    return True  # passed every base, so n is prime
+
+
