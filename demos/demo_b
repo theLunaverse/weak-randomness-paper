@@ -64,3 +64,11 @@ def recover_seed(n: int, seed_bits: int):
     return None, None  # no seed in this space produced the key
 
 
+def seconds_per_attempt(samples: int = 3000) -> float:
+    """Measure how long one seed guess takes, averaged over many guesses."""
+    start = time.perf_counter()
+    for seed in range(samples):
+        gen_prime(random.Random(seed))  # same work as one attack guess
+    return (time.perf_counter() - start) / samples
+
+
