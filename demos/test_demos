@@ -62,3 +62,6 @@ class DemoATests(unittest.TestCase):
         self.assertEqual(r1, r2)
 
 
+
+if __name__ == "__main__":  # lets you also run this file directly
+    unittest.main()
