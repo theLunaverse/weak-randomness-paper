@@ -55,3 +55,12 @@ def weak_keygen(seed: int):
     return p * q, (p, q)  # (public modulus n, secret factors)
 
 
+def recover_seed(n: int, seed_bits: int):
+    """Attacker sees only n. Try every seed; the first prime reveals the key."""
+    for seed in range(2 ** seed_bits):  # every possible seed, in order
+        p = gen_prime(random.Random(seed))  # replay what the victim did first
+        if n % p == 0:  # p divides n, so p is one of the secret primes
+            return seed, p
+    return None, None  # no seed in this space produced the key
+
+
