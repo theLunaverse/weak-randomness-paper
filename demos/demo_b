@@ -35,3 +35,13 @@ def is_prime(n: int) -> bool:
     return True  # passed every base, so n is prime
 
 
+def gen_prime(rng: random.Random, bits: int = PRIME_BITS) -> int:
+    """Draw random odd candidates from rng until one is prime."""
+    while True:
+        # getrandbits gives a random number; we force the top bit (so it is
+        # exactly `bits` long) and the bottom bit (so it is odd).
+        candidate = rng.getrandbits(bits) | (1 << (bits - 1)) | 1
+        if is_prime(candidate):
+            return candidate
+
+
